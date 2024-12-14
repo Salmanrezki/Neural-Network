@@ -1,92 +1,172 @@
 import sys
 import json
+import numpy as np
+import pickle
+from scipy.signal import convolve2d
 
 class NeuralNetwork:
-    def __init__(self, layers, weights):
+    def __init__(self, layers, weights=None):
         """
         Initialise le réseau neuronal avec les couches et les poids.
         :param layers: Liste contenant le nombre de neurones par couche.
-        :param weights: Liste contenant les matrices de poids entre les couches.
+        :param weights: Dictionnaire contenant les poids des couches (optionnel).
         """
         self.layers = layers
-        self.weights = weights
+        self.weights = weights or self._initialize_weights()
+
+    def _initialize_weights(self):
+        """
+        Initialise les poids aléatoirement pour chaque couche.
+        """
+        weights = {}
+        for i in range(len(self.layers) - 1):
+            weights[f"layer_{i}"] = np.random.randn(self.layers[i + 1], self.layers[i])
+        return weights
 
     @staticmethod
     def load(file_path):
         """
-        Charge un réseau neuronal à partir d'un fichier JSON.
-        :param file_path: Chemin du fichier contenant le réseau neuronal.
-        :return: Instance de NeuralNetwork.
+        Charge un réseau neuronal à partir d'un fichier JSON ou pickle.
         """
         try:
-            with open(file_path, "r") as f:
-                data = json.load(f)
-                return NeuralNetwork(data["layers"], data["weights"])
+            with open(file_path, "rb") as f:
+                return pickle.load(f)
+        except (pickle.UnpicklingError, EOFError):
+            try:
+                with open(file_path, "r") as f:
+                    data = json.load(f)
+                    weights = {f"layer_{i}": np.array(w) for i, w in enumerate(data["weights"])}
+                    return NeuralNetwork(data["layers"], weights)
+            except json.JSONDecodeError:
+                print(f"Erreur : Impossible de charger le fichier {file_path}. Format invalide.")
+                sys.exit(84)
         except FileNotFoundError:
             print(f"Erreur : Fichier {file_path} introuvable.")
             sys.exit(84)
-        except Exception as e:
-            print(f"Erreur lors du chargement du réseau neuronal : {e}")
-            sys.exit(84)
-
-    def predict(self, fen):
-        """
-        Effectue une prédiction sur une position d'échecs donnée en FEN.
-        :param fen: Position d'échecs en notation FEN.
-        :return: État prédit du jeu.
-        """
-        # Implémenter le traitement de FEN et passer par le réseau.
-        return "Nothing"
-
-    def train(self, data):
-        """
-        Entraîne le réseau avec les données supervisées.
-        :param data: Liste contenant des tuples (entrée, sortie attendue).
-        """
-        # Implémenter l'algorithme d'entraînement.
-        pass
 
     def save(self, file_path):
         """
-        Sauvegarde le réseau neuronal dans un fichier JSON.
-        :param file_path: Chemin du fichier de sauvegarde.
+        Sauvegarde le réseau neuronal dans un fichier pickle.
         """
-        network_data = {
-            "layers": self.layers,
-            "weights": self.weights,
-        }
-        with open(file_path, "w") as f:
-            json.dump(network_data, f, indent=4)
+        with open(file_path, "wb") as f:
+            pickle.dump(self, f)
         print(f"Réseau sauvegardé dans {file_path}")
 
+    def predict(self, fen):
+        """
+        Prédit l'état d'un jeu à partir de la notation FEN.
+        """
+        input_vector = self.fen_to_input(fen)
+        output = input_vector
+        for i in range(len(self.layers) - 1):
+            weights = self.weights[f"layer_{i}"]
+            output = self._apply_activation(np.dot(weights, output))
+        return self.decode_output(output)
 
-def print_usage():
-    """
-    Affiche les instructions d'utilisation pour l'analyzer.
-    """
-    print("USAGE")
-    print("./my_torch_analyzer [--predict | --train [--save SAVEFILE]] LOADFILE FILE")
-    print("\nDESCRIPTION")
-    print("--train     Launch the neural network in training mode. Each chessboard in FILE must")
-    print("            contain inputs to send to the neural network in FEN notation and the")
-    print("            expected output separated by space. If specified, the newly trained")
-    print("            neural network will be saved in SAVEFILE. Otherwise, it will be saved")
-    print("            in the original LOADFILE.")
-    print("--predict   Launch the neural network in prediction mode. Each chessboard in FILE")
-    print("            must contain inputs to send to the neural network in FEN notation, and")
-    print("            optionally an expected output.")
-    print("--save      Save the neural network into SAVEFILE. Only works in train mode.")
-    print("LOADFILE    File containing an artificial neural network.")
-    print("FILE        File containing chessboards.")
+    def fen_to_input(self, fen):
+        """
+        Convertit une position FEN en un vecteur d'entrée.
+        """
+        piece_map = {
+            'p': -1, 'r': -5, 'n': -3, 'b': -3, 'q': -9, 'k': -100,
+            'P': 1, 'R': 5, 'N': 3, 'B': 3, 'Q': 9, 'K': 100, '.': 0
+        }
+        board = fen.split(" ")[0]
+        vector = []
+        for char in board:
+            if char.isdigit():
+                vector.extend([0] * int(char))
+            elif char in piece_map:
+                vector.append(piece_map[char])
+        return np.array(vector)
 
+    def _apply_activation(self, vector):
+        """
+        Applique la fonction sigmoid comme activation.
+        """
+        return 1 / (1 + np.exp(-vector))
 
-def main():
-    """
-    Point d'entrée principal du programme.
-    """
-    if len(sys.argv) < 4 or "--help" in sys.argv:
+    def decode_output(self, output):
+        """
+        Décode la sortie pour déterminer l'état du jeu.
+        """
+        states = ["Nothing", "Check", "Stalemate", "Checkmate"]
+        return states[np.argmax(output)]
+
+    def train(self, training_data, epochs=10, learning_rate=0.01):
+        """
+        Entraîne le réseau neuronal.
+        """
+        for epoch in range(epochs):
+            total_error = 0
+            correct_predictions = 0  # Pour suivre les prédictions correctes
+            for fen, expected_output in training_data:
+                input_vector = self.fen_to_input(fen)
+                output = input_vector
+                activations = [input_vector]
+
+                # Forward propagation
+                for i in range(len(self.layers) - 1):
+                    weights = self.weights[f"layer_{i}"]
+                    output = self._apply_activation(np.dot(weights, output))
+                    activations.append(output)
+
+                # Calcul de l'erreur
+                expected_vector = np.zeros(self.layers[-1])
+                expected_vector[expected_output] = 1
+                error = activations[-1] - expected_vector
+                total_error += np.sum(error**2)
+
+                # Vérifier si la prédiction est correcte
+                if np.argmax(activations[-1]) == expected_output:
+                    correct_predictions += 1
+
+                # Backpropagation
+                for i in reversed(range(len(self.layers) - 1)):
+                    delta = error * activations[i + 1] * (1 - activations[i + 1])
+                    error = np.dot(self.weights[f"layer_{i}"].T, delta)
+                    self.weights[f"layer_{i}"] -= learning_rate * np.outer(delta, activations[i])
+
+            accuracy = correct_predictions / len(training_data)
+            print(f"Epoch {epoch + 1}/{epochs}, Error: {total_error:.4f}, Accuracy: {accuracy:.2%}")
+
+class ConvolutionalNeuralNetwork(NeuralNetwork):
+    def __init__(self, input_shape, num_classes):
+        """
+        Initialise un réseau convolutif.
+        :param input_shape: Tuple (channels, height, width).
+        :param num_classes: Nombre de classes en sortie.
+        """
+        super().__init__([np.prod(input_shape), num_classes])
+        self.input_shape = input_shape
+
+    def _convolution(self, x, kernel, bias):
+        """
+        Effectue une convolution 2D.
+        """
+        return convolve2d(x, kernel, mode='valid') + bias
+
+    def predict(self, fen):
+        """
+        Prédiction pour un réseau convolutif.
+        """
+        input_vector = self.fen_to_input(fen).reshape(self.input_shape)
+        output = input_vector
+        # Ajout d'un passage par une couche convolutive fictive
+        kernel = np.random.randn(3, 3)  # Exemple de noyau
+        bias = np.random.randn()
+        output = self._convolution(output, kernel, bias)
+        output = self._apply_activation(output.flatten())
+        return self.decode_output(output)
+
+if __name__ == "__main__":
+    def print_usage():
+        print("USAGE")
+        print("./my_torch_analyzer [--predict | --train [--save SAVEFILE]] LOADFILE FILE")
+
+    if len(sys.argv) < 4:
         print_usage()
-        sys.exit(0)
+        sys.exit(84)
 
     mode = sys.argv[1]
     loadfile = sys.argv[2]
@@ -95,36 +175,39 @@ def main():
     if mode not in ["--predict", "--train"]:
         print_usage()
         sys.exit(84)
-    neural_network = NeuralNetwork.load(loadfile)
+
+    nn = NeuralNetwork.load(loadfile)
+
     if mode == "--predict":
-        try:
-            with open(file, "r") as f:
-                for line in f:
-                    fen = line.strip()
-                    prediction = neural_network.predict(fen)
-                    print(prediction)
-        except FileNotFoundError:
-            print(f"Erreur : Fichier {file} introuvable.")
-            sys.exit(84)
+        with open(file, "r") as f:
+            for line in f:
+                fen = line.strip()
+                prediction = nn.predict(fen)
+                print(prediction)
+
     elif mode == "--train":
-        try:
-            with open(file, "r") as f:
-                training_data = []
-                for line in f:
-                    parts = line.strip().split(" ")
-                    if len(parts) == 2:
-                        fen, label = parts
-                        training_data.append((fen, label))
-                    else:
-                        print(f"Erreur : Format de ligne incorrect : {line}")
-                        sys.exit(84)
-                neural_network.train(training_data)
-                save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
-                neural_network.save(save_path)
-        except FileNotFoundError:
-            print(f"Erreur : Fichier {file} introuvable.")
-            sys.exit(84)
+        label_mapping = {
+            "Nothing": 0,
+            "Check": 1,
+            "Stalemate": 2,
+            "Checkmate": 3
+        }
 
-
-if __name__ == "__main__":
-    main()
+        with open(file, "r") as f:
+            training_data = []
+            for line in f:
+                parts = line.strip().rsplit(" ", 1)  # Diviser uniquement au dernier espace
+                if len(parts) != 2:
+                    print(f"Erreur : Ligne mal formatée -> {line.strip()}")
+                    sys.exit(84)
+                fen, label = parts
+                if label in label_mapping:
+                    label = label_mapping[label]
+                try:
+                    training_data.append((fen, int(label)))
+                except ValueError:
+                    print(f"Erreur : Étiquette invalide -> {label}")
+                    sys.exit(84)
+            nn.train(training_data)
+            save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
+            nn.save(save_path)
