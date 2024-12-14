@@ -197,28 +197,45 @@ if __name__ == "__main__":
                 print(prediction)
 
     elif mode == "--train":
-        label_mapping = {
-            "Nothing": 0,
-            "Check": 1,
-            "Stalemate": 2,
-            "Checkmate": 3
-        }
-
-        with open(file, "r") as f:
-            training_data = []
-            for line in f:
-                parts = line.strip().rsplit(" ", 1)  # Diviser uniquement au dernier espace
-                if len(parts) != 2:
-                    print(f"Erreur : Ligne mal formatée -> {line.strip()}")
-                    sys.exit(84)
-                fen, label = parts
-                if label in label_mapping:
-                    label = label_mapping[label]
-                try:
-                    training_data.append((fen, int(label)))
-                except ValueError:
-                    print(f"Erreur : Étiquette invalide -> {label}")
-                    sys.exit(84)
-            nn.train(training_data, epochs=100, learning_rate=0.001)
-            save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
-            nn.save(save_path)
+        if mode == "--train":
+            label_mapping = {
+                "Nothing": 0,
+                "Nothing White": 0,
+                "Nothing Black": 1,
+                "Check": 1,
+                "Check White": 2,
+                "Check Black": 3,
+                "Stalemate": 2,
+                "Stalemate White": 4,
+                "Stalemate Black": 5,
+                "Checkmate": 3,
+                "Checkmate White": 6,
+                "Checkmate Black": 7
+            }
+        
+            with open(file, "r") as f:
+                training_data = []
+                for line in f:
+                    print(f"Processing line: {line.strip()}")  # Debugging print
+                    try:
+                        fen_and_label = line.strip().split(" ")
+                        fen = " ".join(fen_and_label[:-2])  # FEN is everything except the last two elements
+                        label = " ".join(fen_and_label[-2:])  # The label is the last two elements
+                        print(f"Extracted FEN: {fen}, Label: {label}")  # Debugging print
+        
+                        if label in label_mapping:
+                            mapped_label = label_mapping[label]
+                            print(f"Mapped label: {mapped_label}")  # Debugging print
+                        else:
+                            print(f"Erreur : Étiquette invalide -> {label}")
+                            sys.exit(84)
+        
+                        training_data.append((fen, mapped_label))
+                    except ValueError:
+                        print(f"Erreur : Ligne mal formatée -> {line.strip()}")
+                        sys.exit(84)
+                
+                print(f"Total training samples: {len(training_data)}")  # Debugging print
+                nn.train(training_data, epochs=100, learning_rate=0.001)
+                save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
+                nn.save(save_path)
