@@ -15,6 +15,6 @@ echo "Réseau entraîné sauvegardé : my_torch_network_trained.nn"
 
 # Étape 3 : Tester le réseau avec des données de test
 echo "Test du réseau avec des positions FEN..."
-./my_torch_analyzer --predict my_torch_network_trained.nn chessboards.txt | head -n 5
+./my_torch_analyzer --predict my_torch_network_trained.nn chessboards.txt
 
 echo "Tests terminés."

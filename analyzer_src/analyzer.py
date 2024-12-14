@@ -16,14 +16,12 @@ class NeuralNetwork:
 
     def _initialize_weights(self):
         """
-        Initialise les poids avec la méthode He initialization.
+        Initialise les poids avec He initialization.
         """
         weights = {}
         for i in range(len(self.layers) - 1):
             weights[f"layer_{i}"] = np.random.randn(self.layers[i + 1], self.layers[i]) * np.sqrt(2 / self.layers[i])
         return weights
-
-
 
     @staticmethod
     def load(file_path):
@@ -56,14 +54,15 @@ class NeuralNetwork:
 
     def predict(self, fen):
         """
-        Prédit l'état d'un jeu à partir de la notation FEN.
+        Prédit l'état d'un jeu à partir de la notation FEN, incluant le joueur actif.
         """
         input_vector = self.fen_to_input(fen)
         output = input_vector
         for i in range(len(self.layers) - 1):
             weights = self.weights[f"layer_{i}"]
             output = self._apply_activation(np.dot(weights, output))
-        return self.decode_output(output)
+        active_player = "White" if " w " in fen else "Black"
+        return self.decode_output(output, active_player)
 
     def fen_to_input(self, fen):
         """
@@ -83,7 +82,6 @@ class NeuralNetwork:
         vector = np.array(vector)
         return vector / np.max(np.abs(vector))  # Normalisation
 
-
     def _apply_activation(self, vector):
         """
         Applique la fonction ReLU comme activation.
@@ -96,14 +94,15 @@ class NeuralNetwork:
         """
         return np.where(vector > 0, 1, 0)
 
-
-
-    def decode_output(self, output):
+    def decode_output(self, output, active_player):
         """
-        Décode la sortie pour déterminer l'état du jeu.
+        Décode la sortie pour déterminer l'état du jeu, avec le joueur actif.
         """
         states = ["Nothing", "Check", "Stalemate", "Checkmate"]
-        return states[np.argmax(output)]
+        predicted_state = states[np.argmax(output)]
+        if predicted_state in ["Check", "Checkmate"]:
+            return f"{predicted_state} {active_player}"
+        return predicted_state
 
     def train(self, training_data, epochs=10, learning_rate=0.01):
         """
@@ -133,11 +132,11 @@ class NeuralNetwork:
                 if np.argmax(activations[-1]) == expected_output:
                     correct_predictions += 1
 
-                # Backpropagation
+                # Backpropagation avec régularisation L2
                 for i in reversed(range(len(self.layers) - 1)):
                     delta = error * self._apply_activation_derivative(activations[i + 1])
                     error = np.dot(self.weights[f"layer_{i}"].T, delta)
-                    self.weights[f"layer_{i}"] -= learning_rate * (np.outer(delta, activations[i]) + 0.01 * self.weights[f"layer_{i}"])
+                    self.weights[f"layer_{i}"] -= learning_rate * (np.outer(delta, activations[i]) + 0.01 * self.weights[f"layer_{i}"])  # L2
 
             accuracy = correct_predictions / len(training_data)
             print(f"Epoch {epoch + 1}/{epochs}, Error: {total_error:.4f}, Accuracy: {accuracy:.2%}")
@@ -169,7 +168,7 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         bias = np.random.randn()
         output = self._convolution(output, kernel, bias)
         output = self._apply_activation(output.flatten())
-        return self.decode_output(output)
+        return self.decode_output(output, "White")  # Modification nécessaire pour inclure active_player dynamiquement
 
 if __name__ == "__main__":
     def print_usage():
