@@ -10,10 +10,7 @@ Génération de réseaux neuronaux personnalisés et non entraînés.
 
 Entraînement efficace pour prédire l'état d'une partie d'échecs :
 
-Checkmate : Échec et mat
-Check : Échec
-Stalemate : Pat
-Nothing : Rien
+Checkmate : Échec et mat, Check : Échec, Stalemate : Pat Nothing : Rien
 
 Fournir une solution robuste et réutilisable dans le domaine des échecs et au-delà.
 
