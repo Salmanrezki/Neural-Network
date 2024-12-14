@@ -2,98 +2,98 @@
 
 📝 Description du Projet
 
-My_Torch est une solution basée sur les réseaux neuronaux 🧩, permettant d’analyser des parties d’échecs grâce à la notation FEN (Forsyth–Edwards Notation). Ce projet combine la génération de réseaux personnalisés et leur entraînement pour une analyse intelligente de positions d'échecs.
+    My_Torch est une solution basée sur les réseaux neuronaux 🧩, permettant d’analyser des parties d’échecs grâce à la notation FEN (Forsyth–Edwards Notation). Ce projet combine la génération de réseaux personnalisés et leur entraînement pour une analyse intelligente de positions d'échecs.
 
 🎯 Objectifs
 
-Génération de réseaux neuronaux personnalisés et non entraînés.
+    Génération de réseaux neuronaux personnalisés et non entraînés.
 
-Entraînement efficace pour prédire l'état d'une partie d'échecs :
+    Entraînement efficace pour prédire l'état d'une partie d'échecs :
 
-Checkmate : Échec et mat, Check : Échec, Stalemate : Pat Nothing : Rien
+    Checkmate : Échec et mat, Check : Échec, Stalemate : Pat Nothing : Rien
 
-Fournir une solution robuste et réutilisable dans le domaine des échecs et au-delà.
+    Fournir une solution robuste et réutilisable dans le domaine des échecs et au-delà.
 
 ⚙️ Prérequis
 
-Langages et Outils :
+    Langages et Outils :
 
-Python 3.7+
+    Python 3.7+
 
-Utilitaire de compilation : make
+    Utilitaire de compilation : make
 
-Bibliothèques Python nécessaires :
+    Bibliothèques Python nécessaires :
 
-numpy,
-pickle,
-scipy
+    numpy,
+    pickle,
+    scipy
 
 👉 Installez-les avec la commande suivante :
 
-pip install numpy scipy
+    pip install numpy scipy
 
 📁 Contenu du Projet
 
 1️⃣ Générateur de Réseaux Neuronaux
 
-Fichier : my_torch_generator
+    Fichier : my_torch_generator
 
-Fonctionnalité : Crée des réseaux neuronaux non entraînés basés sur des configurations définies par l'utilisateur.
+    Fonctionnalité : Crée des réseaux neuronaux non entraînés basés sur des configurations définies par l'utilisateur.
 
-Produits générés : Fichiers .nn prêts pour l'entraînement.
+    Produits générés : Fichiers .nn prêts pour l'entraînement.
 
 📋 Exemple de configuration :
 
-basic_network.conf
+    basic_network.conf
 
 2️⃣ Analyseur de Réseaux Neuronaux
 
-Fichier : my_torch_analyzer
+    Fichier : my_torch_analyzer
 
-Modes :
+    Modes :
 
-Train : Entraîne le réseau avec des données annotées.
+    Train : Entraîne le réseau avec des données annotées.
 
-Predict : Effectue des prédictions sur des parties d’échecs.
+    Predict : Effectue des prédictions sur des parties d’échecs.
 
 🚀 Comment Utiliser
 
 🔧 Compilation
 
-Pour commencer, compilez les outils avec la commande suivante :
+    Pour commencer, compilez les outils avec la commande suivante :
 
-make
+    make
 
 1️⃣ Génération d’un Réseau Neuronal
 
-Pour générer un réseau neuronal non entraîné à partir d’une configuration utilisateur :
+    Pour générer un réseau neuronal non entraîné à partir d’une configuration utilisateur :
 
-./my_torch_generator basic_network.conf 1
+    ./my_torch_generator basic_network.conf 1
 
-basic_network.conf : Fichier de configuration définissant la structure des couches.
+    basic_network.conf : Fichier de configuration définissant la structure des couches.
 
-1 : Nombre de réseaux à générer.
+    1 : Nombre de réseaux à générer.
 
-Un fichier nommé basic_network_1.nn sera créé. 🎉
+    Un fichier nommé basic_network_1.nn sera créé. 🎉
 
 2️⃣ Entraînement
 
-Pour entraîner un réseau neuronal avec des données annotées :
+    Pour entraîner un réseau neuronal avec des données annotées :
 
-./my_torch_analyzer --train basic_network_1.nn training_data.txt --save my_torch_network_trained.nn
+    ./my_torch_analyzer --train basic_network_1.nn training_data.txt --save my_torch_network_trained.nn
 
-basic_network_1.nn : Réseau généré à l’étape précédente.
+    basic_network_1.nn : Réseau généré à l’étape précédente.
 
-training_data.txt : Données d’entraînement (positions FEN + étiquettes).
+    training_data.txt : Données d’entraînement (positions FEN + étiquettes).
 
-my_torch_network_trained.nn : Réseau entraîné sauvegardé.
+    my_torch_network_trained.nn : Réseau entraîné sauvegardé.
 
 3️⃣ Prédictions
 
-Pour effectuer des prédictions sur des positions d’échecs FEN :
-
-./my_torch_analyzer --predict my_torch_network_trained.nn chessboards.txt
-
-my_torch_network_trained.nn : Réseau entraîné.
-
-chessboards.txt : Fichier contenant des positions FEN
+    Pour effectuer des prédictions sur des positions d’échecs FEN :
+    
+    ./my_torch_analyzer --predict my_torch_network_trained.nn chessboards.txt
+    
+    my_torch_network_trained.nn : Réseau entraîné.
+    
+    chessboards.txt : Fichier contenant des positions FEN
