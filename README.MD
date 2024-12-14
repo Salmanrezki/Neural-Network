@@ -1,21 +1,36 @@
 ♟️ My_Torch - Analyseur et Générateur de Réseaux Neuronaux
+
 📜 Description du Projet
-My_Torch est une application personnalisée de réseaux neuronaux 🎛️ conçue pour analyser des échiquiers en utilisant la notation FEN (Forsyth–Edwards Notation). Ce projet comprend deux outils principaux :
+
+My_Torch est une application personnalisée de réseaux neuronaux 🎛️ conçue pour analyser des échiquiers en utilisant la notation FEN (Forsyth–Edwards Notation). 
+
+Ce projet comprend deux outils principaux :
 
 🛠️ Générateur de réseaux neuronaux
+
 🧠 Analyseur de parties d'échecs
+
 🎯 Objectifs
+
 🚀 Générer des réseaux neuronaux à partir de configurations définies par l'utilisateur.
+
 🎓 Entraîner ces réseaux pour prédire l'état d'une partie d'échecs :
+
 Checkmate
 Check
 Stalemate
 Nothing
+
 ✨ Fournir des résultats optimisés et reproductibles grâce à des techniques avancées.
+
 📂 Contenu du Projet
+
 🛠️ Générateur de Réseaux Neuronaux (my_torch_generator)
+
 Génère des réseaux neuronaux basés sur des fichiers de configuration utilisateur.
+
 Produit des réseaux non entraînés, prêts pour le processus d'entraînement.
+
 🧠 Analyseur (my_torch_analyzer)
 Mode train : Entraîne un réseau neuronal avec des données annotées.
 Mode predict : Effectue des prédictions sur des échiquiers.
