@@ -1,5 +1,7 @@
 🧠 My_Torch - Générateur et Analyseur de Réseaux Neuronaux
+
 📝 Description du Projet
+
 My_Torch est une solution basée sur les réseaux neuronaux 🧩, permettant d’analyser des parties d’échecs grâce à la notation FEN (Forsyth–Edwards Notation). Ce projet combine la génération de réseaux personnalisés et leur entraînement pour une analyse intelligente de positions d'échecs.
 
 🎯 Objectifs
