@@ -80,7 +80,13 @@ class NeuralNetwork:
             elif char in piece_map:
                 vector.append(piece_map[char])
         vector = np.array(vector)
-        return vector / np.max(np.abs(vector))  # Normalisation
+
+        # Éviter la division par zéro lors de la normalisation
+        max_abs_value = np.max(np.abs(vector))
+        if max_abs_value == 0:
+            return vector  # Si tout est zéro, on retourne le vecteur tel quel
+        return vector / max_abs_value  # Normalisation
+
 
     def _apply_activation(self, vector):
         """
@@ -113,33 +119,39 @@ class NeuralNetwork:
             correct_predictions = 0  # Pour suivre les prédictions correctes
             for fen, expected_output in training_data:
                 input_vector = self.fen_to_input(fen)
+    
+                if np.any(np.isnan(input_vector)):
+                    print(f"Erreur : Vecteur d'entrée contient des NaN pour la FEN: {fen}")
+                    sys.exit(84)
+    
                 output = input_vector
                 activations = [input_vector]
-
+    
                 # Forward propagation
                 for i in range(len(self.layers) - 1):
                     weights = self.weights[f"layer_{i}"]
                     output = self._apply_activation(np.dot(weights, output))
                     activations.append(output)
-
+    
                 # Calcul de l'erreur
                 expected_vector = np.zeros(self.layers[-1])
                 expected_vector[expected_output] = 1
                 error = activations[-1] - expected_vector
                 total_error += np.sum(error**2)
-
+    
                 # Vérifier si la prédiction est correcte
                 if np.argmax(activations[-1]) == expected_output:
                     correct_predictions += 1
-
+    
                 # Backpropagation avec régularisation L2
                 for i in reversed(range(len(self.layers) - 1)):
                     delta = error * self._apply_activation_derivative(activations[i + 1])
                     error = np.dot(self.weights[f"layer_{i}"].T, delta)
                     self.weights[f"layer_{i}"] -= learning_rate * (np.outer(delta, activations[i]) + 0.01 * self.weights[f"layer_{i}"])  # L2
-
+    
             accuracy = correct_predictions / len(training_data)
             print(f"Epoch {epoch + 1}/{epochs}, Error: {total_error:.4f}, Accuracy: {accuracy:.2%}")
+
 
 class ConvolutionalNeuralNetwork(NeuralNetwork):
     def __init__(self, input_shape, num_classes):
@@ -197,45 +209,45 @@ if __name__ == "__main__":
                 print(prediction)
 
     elif mode == "--train":
-        if mode == "--train":
-            label_mapping = {
-                "Nothing": 0,
-                "Nothing White": 0,
-                "Nothing Black": 1,
-                "Check": 1,
-                "Check White": 2,
-                "Check Black": 3,
-                "Stalemate": 2,
-                "Stalemate White": 4,
-                "Stalemate Black": 5,
-                "Checkmate": 3,
-                "Checkmate White": 6,
-                "Checkmate Black": 7
-            }
-        
-            with open(file, "r") as f:
-                training_data = []
-                for line in f:
-                    print(f"Processing line: {line.strip()}")  # Debugging print
-                    try:
-                        fen_and_label = line.strip().split(" ")
-                        fen = " ".join(fen_and_label[:-2])  # FEN is everything except the last two elements
-                        label = " ".join(fen_and_label[-2:])  # The label is the last two elements
-                        print(f"Extracted FEN: {fen}, Label: {label}")  # Debugging print
-        
-                        if label in label_mapping:
-                            mapped_label = label_mapping[label]
-                            print(f"Mapped label: {mapped_label}")  # Debugging print
-                        else:
-                            print(f"Erreur : Étiquette invalide -> {label}")
-                            sys.exit(84)
-        
-                        training_data.append((fen, mapped_label))
-                    except ValueError:
-                        print(f"Erreur : Ligne mal formatée -> {line.strip()}")
+        label_mapping = {
+            "Nothing": 0,
+            "Check White": 1,
+            "Check Black": 2,
+            "Stalemate": 3,
+            "Checkmate White": 4,
+            "Checkmate Black": 5
+        }
+
+        with open(file, "r") as f:
+            training_data = []
+            for line in f:
+                line = line.strip()
+                # Extraction du FEN et de l'étiquette
+                if "Check" in line or "Checkmate" in line:
+                    fen_and_label = line.rsplit(" ", 2)
+                    if len(fen_and_label) != 3:
+                        print(f"Erreur : Ligne mal formatée -> {line}")
                         sys.exit(84)
-                
-                print(f"Total training samples: {len(training_data)}")  # Debugging print
-                nn.train(training_data, epochs=100, learning_rate=0.001)
-                save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
-                nn.save(save_path)
+                    fen = " ".join(fen_and_label[:-2])
+                    label = " ".join(fen_and_label[-2:])
+                else:
+                    fen_and_label = line.rsplit(" ", 1)
+                    if len(fen_and_label) != 2:
+                        print(f"Erreur : Ligne mal formatée -> {line}")
+                        sys.exit(84)
+                    fen, label = fen_and_label
+
+                # Vérification et mappage de l'étiquette
+                if label in label_mapping:
+                    mapped_label = label_mapping[label]
+                else:
+                    print(f"Erreur : Étiquette invalide -> {label}")
+                    sys.exit(84)
+
+                # Ajout des données d'entraînement
+                training_data.append((fen, mapped_label))
+
+            print(f"Nombre total d'exemples d'entraînement : {len(training_data)}")
+            nn.train(training_data, epochs=100, learning_rate=0.001)
+            save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
+            nn.save(save_path)
