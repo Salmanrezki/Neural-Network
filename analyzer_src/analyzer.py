@@ -16,12 +16,14 @@ class NeuralNetwork:
 
     def _initialize_weights(self):
         """
-        Initialise les poids aléatoirement pour chaque couche.
+        Initialise les poids avec la méthode He initialization.
         """
         weights = {}
         for i in range(len(self.layers) - 1):
-            weights[f"layer_{i}"] = np.random.randn(self.layers[i + 1], self.layers[i])
+            weights[f"layer_{i}"] = np.random.randn(self.layers[i + 1], self.layers[i]) * np.sqrt(2 / self.layers[i])
         return weights
+
+
 
     @staticmethod
     def load(file_path):
@@ -65,7 +67,7 @@ class NeuralNetwork:
 
     def fen_to_input(self, fen):
         """
-        Convertit une position FEN en un vecteur d'entrée.
+        Convertit une position FEN en un vecteur d'entrée normalisé.
         """
         piece_map = {
             'p': -1, 'r': -5, 'n': -3, 'b': -3, 'q': -9, 'k': -100,
@@ -78,13 +80,23 @@ class NeuralNetwork:
                 vector.extend([0] * int(char))
             elif char in piece_map:
                 vector.append(piece_map[char])
-        return np.array(vector)
+        vector = np.array(vector)
+        return vector / np.max(np.abs(vector))  # Normalisation
+
 
     def _apply_activation(self, vector):
         """
-        Applique la fonction sigmoid comme activation.
+        Applique la fonction ReLU comme activation.
         """
-        return 1 / (1 + np.exp(-vector))
+        return np.maximum(0, vector)
+
+    def _apply_activation_derivative(self, vector):
+        """
+        Applique la dérivée de la fonction ReLU.
+        """
+        return np.where(vector > 0, 1, 0)
+
+
 
     def decode_output(self, output):
         """
@@ -123,9 +135,9 @@ class NeuralNetwork:
 
                 # Backpropagation
                 for i in reversed(range(len(self.layers) - 1)):
-                    delta = error * activations[i + 1] * (1 - activations[i + 1])
+                    delta = error * self._apply_activation_derivative(activations[i + 1])
                     error = np.dot(self.weights[f"layer_{i}"].T, delta)
-                    self.weights[f"layer_{i}"] -= learning_rate * np.outer(delta, activations[i])
+                    self.weights[f"layer_{i}"] -= learning_rate * (np.outer(delta, activations[i]) + 0.01 * self.weights[f"layer_{i}"])
 
             accuracy = correct_predictions / len(training_data)
             print(f"Epoch {epoch + 1}/{epochs}, Error: {total_error:.4f}, Accuracy: {accuracy:.2%}")
@@ -208,6 +220,6 @@ if __name__ == "__main__":
                 except ValueError:
                     print(f"Erreur : Étiquette invalide -> {label}")
                     sys.exit(84)
-            nn.train(training_data)
+            nn.train(training_data, epochs=100, learning_rate=0.001)
             save_path = sys.argv[5] if len(sys.argv) > 5 and sys.argv[4] == "--save" else loadfile
             nn.save(save_path)
